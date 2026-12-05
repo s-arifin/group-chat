@@ -232,8 +232,9 @@ public class ChatGUI extends JFrame implements ChatClient.MessageListener {
 
         quitButton = new JButton("Quit");
         quitButton.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        quitButton.setBackground(new Color(220, 70, 70));
-        quitButton.setForeground(Color.WHITE);
+        // red text rather than a red background: the Windows look and feel
+        // ignores button backgrounds, which left white text on a white button
+        quitButton.setForeground(new Color(190, 30, 30));
         quitButton.setFocusPainted(false);
         quitButton.addActionListener(e -> handleQuit());
         buttonRow.add(quitButton);
@@ -387,8 +388,8 @@ public class ChatGUI extends JFrame implements ChatClient.MessageListener {
         } else if (line.startsWith(Message.MSG)) {
             // broadcast format: MSG:sender:timestamp:text
             String payload = line.substring(Message.MSG.length());
-            String[] parts = payload.split(":", 3);
-            if (parts.length >= 3) {
+            String[] parts = Message.parseTimestamped(payload);
+            if (parts != null) {
                 String sender = parts[0];
                 String ts = parts[1];
                 String text = parts[2];
@@ -401,8 +402,8 @@ public class ChatGUI extends JFrame implements ChatClient.MessageListener {
         } else if (line.startsWith(Message.PM)) {
             // PM format: PM:sender:timestamp:text
             String payload = line.substring(Message.PM.length());
-            String[] parts = payload.split(":", 3);
-            if (parts.length >= 3) {
+            String[] parts = Message.parseTimestamped(payload);
+            if (parts != null) {
                 String sender = parts[0];
                 String ts = parts[1];
                 String text = parts[2];
@@ -429,13 +430,8 @@ public class ChatGUI extends JFrame implements ChatClient.MessageListener {
         } else if (line.startsWith(Message.SERVER_MSG)) {
             // strip the timestamp from the server message
             String payload = line.substring(Message.SERVER_MSG.length());
-            int colonIdx = payload.indexOf(':');
-            if (colonIdx > 0) {
-                String text = payload.substring(colonIdx + 1);
-                appendSystemMessage(text);
-            } else {
-                appendSystemMessage(payload);
-            }
+            String[] parts = Message.splitTimestamp(payload);
+            appendSystemMessage(parts != null ? parts[1] : payload);
 
         } else if (line.startsWith(Message.PING_ACK)) {
             System.out.println("[GUI] Ping acknowledged by server.");

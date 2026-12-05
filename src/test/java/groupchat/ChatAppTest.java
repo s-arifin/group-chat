@@ -333,4 +333,34 @@ public class ChatAppTest {
                     "The original Alice should still be coordinator.");
         }
     }
+
+    @Test
+    @Order(7)
+    @DisplayName("Test 7: Timestamps containing colons are parsed correctly")
+    void testTimestampParsing() {
+        assertEquals(Message.TIMESTAMP_LENGTH, Message.timestamp().length(),
+                "TIMESTAMP_LENGTH should match the timestamp format.");
+
+        // broadcast: sender, timestamp and text should come back intact,
+        // even when the text itself contains colons
+        String broadcast = Message.buildBroadcast("Alice", "meet at 10:30: room 2");
+        String[] parts = Message.parseTimestamped(
+                broadcast.substring(Message.MSG.length()));
+        assertNotNull(parts, "A broadcast payload should parse.");
+        assertEquals("Alice", parts[0], "Sender should be parsed.");
+        assertTrue(parts[1].matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"),
+                "Timestamp should be the full date and time, got: " + parts[1]);
+        assertEquals("meet at 10:30: room 2", parts[2], "Text should be intact.");
+
+        // server message: the timestamp should be stripped, leaving the text
+        String server = Message.buildServerMessage("Welcome, Bob!");
+        String[] serverParts = Message.splitTimestamp(
+                server.substring(Message.SERVER_MSG.length()));
+        assertNotNull(serverParts, "A server message payload should parse.");
+        assertEquals("Welcome, Bob!", serverParts[1], "Server text should be intact.");
+
+        // anything else should be rejected rather than mangled
+        assertNull(Message.parseTimestamped("no timestamp here"),
+                "A payload without a timestamp should return null.");
+    }
 }

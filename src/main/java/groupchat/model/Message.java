@@ -64,6 +64,42 @@ public final class Message {
         return SERVER_MSG + timestamp() + ":" + text;
     }
 
+    /** Length of a timestamp from timestamp(), e.g. "2026-12-05 14:03:27". */
+    public static final int TIMESTAMP_LENGTH = 19;
+
+    /**
+     * Splits a "sender:timestamp:text" payload (from MSG or PM) into
+     * {sender, timestamp, text}. The timestamp has colons in it, so it is read
+     * by its fixed length instead of splitting on ':'. Client IDs can't
+     * contain ':', so the sender is everything before the first colon.
+     * Returns null if the payload isn't in that format.
+     */
+    public static String[] parseTimestamped(String payload) {
+        int colon = payload.indexOf(':');
+        if (colon <= 0) {
+            return null;
+        }
+        String[] rest = splitTimestamp(payload.substring(colon + 1));
+        if (rest == null) {
+            return null;
+        }
+        return new String[] { payload.substring(0, colon), rest[0], rest[1] };
+    }
+
+    /**
+     * Splits a "timestamp:text" payload (from SERVER_MSG) into
+     * {timestamp, text}. Returns null if it doesn't start with a timestamp.
+     */
+    public static String[] splitTimestamp(String payload) {
+        if (payload.length() <= TIMESTAMP_LENGTH
+                || payload.charAt(TIMESTAMP_LENGTH) != ':') {
+            return null;
+        }
+        return new String[] {
+                payload.substring(0, TIMESTAMP_LENGTH),
+                payload.substring(TIMESTAMP_LENGTH + 1) };
+    }
+
     // static helpers only
     private Message() { }
 }
